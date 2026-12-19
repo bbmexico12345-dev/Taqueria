@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F4EF" />
+  <title>Control de Turnos · Taquería El Muñeco</title>
+  <style>
+    :root {
+      --bg: #F6F4EF;
+      --surface: #FFFFFF;
+      --surface-2: #EFECE6;
+      --ink: #1E1B18;
+      --ink-muted: #6B625A;
+      --border: #E2DDD4;
+      --accent: #C85A32;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #FBECE6;
+      --ok: #1F7A52;
+      --ok-soft: #E6F4ED;
+      --warn: #9A5B13;
+      --warn-soft: #FEF3E2;
+      --danger: #B42318;
+      --danger-soft: #FEE4E2;
+      --shift-m-bg: #FEF3C7;
+      --shift-m-fg: #92400E;
+      --shift-t-bg: #E0E7FF;
+      --shift-t-fg: #3730A3;
+      --shift-mt-bg: #FCE7F3;
+      --shift-mt-fg: #9D174D;
+      --shift-d-bg: #DCFCE7;
+      --shift-d-fg: #166534;
+      --shadow-sm: 0 1px 2px rgba(30, 27, 24, 0.04);
+      --shadow-md: 0 8px 24px rgba(30, 27, 24, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #141210;
+      --surface: #1D1A17;
+      --surface-2: #26221E;
+      --ink: #F4EFE8;
+      --ink-muted: #ABA298;
+      --border: #36302A;
+      --accent: #E07046;
+      --accent-ink: #141210;
+      --accent-soft: rgba(224, 112, 70, 0.16);
+      --ok: #4ADE80;
+      --ok-soft: rgba(34, 197, 94, 0.15);
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #F87171;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --shift-m-bg: rgba(245, 158, 11, 0.22);
+      --shift-m-fg: #FDE68A;
+      --shift-t-bg: rgba(99, 102, 241, 0.24);
+      --shift-t-fg: #C7D2FE;
+      --shift-mt-bg: rgba(236, 72, 153, 0.22);
+      --shift-mt-fg: #FBCFE8;
+      --shift-d-bg: rgba(34, 197, 94, 0.22);
+      --shift-d-fg: #BBF7D0;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-title { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+    .desktop-nav { display: none; align-items: center; gap: 4px; }
+    .desktop-nav button {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .desktop-nav button.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    @media (min-width: 820px) { .desktop-nav { display: flex; } }
+
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 5px 2px calc(5px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 820px) { .mobile-nav { display: none; } }
+    .mobile-nav button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 4px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+    }
+    .mobile-nav button.active { color: var(--accent); font-weight: 700; }
+    .nav-badge {
+      position: absolute;
+      top: 1px;
+      right: 8px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .main-wrap { max-width: 1120px; margin: 0 auto; padding: 14px 14px 86px; }
+    @media (min-width: 820px) { .main-wrap { padding: 20px 18px 36px; } }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .page-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { margin: 2px 0 0; font-size: 12px; color: var(--ink-muted); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-sm); }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 760px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; }
+    .kpi-card.accent { background: var(--ok-soft); border-color: rgba(31, 122, 82, 0.32); }
+    .kpi-label { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 3px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+    .btn-ok-soft { background: var(--ok-soft); color: var(--ok); border-color: rgba(31, 122, 82, 0.35); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: rgba(180, 35, 24, 0.35); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+    .input, .select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-muted);
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(31, 122, 82, 0.3); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(154, 91, 19, 0.3); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(180, 35, 24, 0.3); }
+    .qty-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(200, 90, 50, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .shift-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .shift-M  { background: var(--shift-m-bg); color: var(--shift-m-fg); border-color: rgba(245, 158, 11, 0.45); }
+    .shift-T  { background: var(--shift-t-bg); color: var(--shift-t-fg); border-color: rgba(99, 102, 241, 0.45); }
+    .shift-MT { background: var(--shift-mt-bg); color: var(--shift-mt-fg); border-color: rgba(236, 72, 153, 0.45); }
+    .shift-D  { background: var(--shift-d-bg); color: var(--shift-d-fg); border-color: rgba(34, 197, 94, 0.45); }
+
+    .table-wrap {
+      overflow-x: auto;
+      overflow-anchor: none;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    .schedule-table { width: 100%; border-collapse: collapse; min-width: 490px; overflow-anchor: none; }
+    .schedule-table th, .schedule-table td {
+      padding: 5px 2px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .schedule-table th {
+      background: var(--surface-2);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      line-height: 1.15;
+    }
+    .schedule-table th.col-emp, .schedule-table td.col-emp {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      text-align: left;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      min-width: 96px;
+      max-width: 118px;
+      padding-left: 7px;
+      padding-right: 5px;
+    }
+    .schedule-table th.col-emp { background: var(--surface-2); z-index: 4; }
+    .schedule-table td.col-emp .emp-name { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .schedule-table td.col-emp .emp-role { font-size: 9.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .schedule-table th.col-num, .schedule-table td.col-num { width: 42px; font-size: 10.5px; padding-left: 3px; padding-right: 3px; }
+    .schedule-table th.col-pay, .schedule-table td.col-pay { width: 72px; font-size: 10px; padding-left: 3px; padding-right: 5px; white-space: nowrap; }
+    @media (min-width: 820px) {
+      .schedule-table { min-width: 640px; }
+      .schedule-table th, .schedule-table td { padding: 6px 4px; }
+      .schedule-table th.col-emp, .schedule-table td.col-emp { min-width: 144px; max-width: 180px; padding-left: 10px; }
+      .schedule-table th.col-pay, .schedule-table td.col-pay { width: 92px; font-size: 11px; }
+      .shift-chip { min-width: 34px; height: 26px; font-size: 11px; }
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .mini-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 2px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .icon-preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .icon-preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .icon-preset-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+    }
+    @media (min-width: 820px) { .toast { bottom: 22px; } }
+    .error-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <button id="brand-icon-btn" type="button" class="brand-btn" title="Cambiar ícono"></button>
+        <div style="min-width:0;">
+          <div id="header-brand-name" class="brand-title">Taquería El Muñeco</div>
+          <div class="brand-sub">Control de Turnos</div>
+        </div>
+      </div>
+      <nav id="desktop-nav" class="desktop-nav" aria-label="Navegación principal"></nav>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div id="app-root"></div>
+  </main>
+
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Navegación móvil"></nav>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-content" class="modal-card"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'taqueria_el_muneco_v8';
+      var LEGACY_KEYS = ['taqueria_el_muneco_v7', 'taqueria_el_muneco_v6', 'taqueria_el_muneco_v5', 'taqueria_el_muneco_v4'];
+      var DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      var DAY_SHORT = { mon: 'Lun', tue: 'Mar', wed: 'Mié', thu: 'Jue', fri: 'Vie', sat: 'Sáb', sun: 'Dom' };
+      var DAY_FULL = { mon: 'Lunes', tue: 'Martes', wed: 'Miércoles', thu: 'Jueves', fri: 'Viernes', sat: 'Sábado', sun: 'Domingo' };
+      var SHIFT_CYCLE = ['', 'M', 'T', 'MT', 'D'];
+      var VALID_SHIFTS = { '': 1, M: 1, T: 1, MT: 1, D: 1 };
+
+      var TABS = [
+        { id: 'panel', label: 'Panel', icon: 'grid' },
+        { id: 'turnos', label: 'Turnos', icon: 'calendar' },
+        { id: 'historial', label: 'Historial', icon: 'history' },
+        { id: 'equipo', label: 'Equipo', icon: 'users' },
+        { id: 'solicitudes', label: 'Solicitudes', icon: 'clipboard' },
+        { id: 'prestamos', label: 'Préstamos', icon: 'wallet' },
+        { id: 'ajustes', label: 'Ajustes', icon: 'settings' }
+      ];
+
+      var ICON_PRESETS = [
+        { id: 'flame', label: 'Llama' },
+        { id: 'taco', label: 'Taco' },
+        { id: 'chef', label: 'Chef' },
+        { id: 'store', label: 'Local' },
+        { id: 'crown', label: 'Corona' },
+        { id: 'bolt', label: 'Rayo' }
+      ];
+
+      var memoryFallback = null;
+      var lastScheduleScrollLeft = 0;
+      var draftDefaultSchedule = null;
+      var draftBrandIcon = null;
+      var supplierDraft = { name: '', items: [] };
+      var state = null;
+
+      function uid(prefix) {
+        return (prefix || 'id') + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatMoney(n) {
+        var num = Number(n) || 0;
+        return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function normalizeQty(raw) {
+        if (raw === null || raw === undefined || raw === '') return null;
+        var n = Number(raw);
+        return isFinite(n) && n > 0 ? n : null;
+      }
+
+      function formatQtyBadge(qty, unit) {
+        var q = normalizeQty(qty);
+        var u = String(unit || '').trim();
+        if (q === null && !u) return '';
+        if (q !== null && u) return q + ' ' + u;
+        if (q !== null) return String(q);
+        return u;
+      }
+
+      function normalizeTask(raw) {
+        var t = raw && typeof raw === 'object' ? raw : {};
+        return {
+          id: String(t.id || uid('task')),
+          text: String(t.text || '').trim(),
+          qty: normalizeQty(t.qty),
+          unit: String(t.unit || '').trim(),
+          done: Boolean(t.done)
+        };
+      }
+
+      function normalizePresetTask(raw) {
+        var p = raw && typeof raw === 'object' ? raw : {};
+        return {
+          id: String(p.id || uid('preset')),
+          text: String(p.text || '').trim(),
+          qty: normalizeQty(p.qty),
+          unit: String(p.unit || '').trim(),
+          enabled: p.enabled !== false
+        };
+      }
+
+      function getMondayIso(dateObj) {
+        var d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        var day = d.getDay();
+        var diff = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diff);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function getMondayFromIso(iso) {
+        var parts = String(iso || '').split('-');
+        if (parts.length !== 3) return getMondayIso(new Date());
+        return getMondayIso(new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+      }
+
+      function getDayKeyFromIso(iso) {
+        var parts = String(iso || '').split('-');
+        if (parts.length !== 3) return 'mon';
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        var map = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+        return map[d.getDay()] || 'mon';
+      }
+
+      function addDaysIso(iso, days) {
+        var parts = String(iso || '').split('-');
+        var d = new Date(Number(parts[0]) || 2026, (Number(parts[1]) || 1) - 1, Number(parts[2]) || 1);
+        d.setDate(d.getDate() + (Number(days) || 0));
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function formatShortDate(iso) {
+        var parts = String(iso || '').split('-');
+        if (parts.length !== 3) return iso || '';
+        return parts[2] + '/' + parts[1];
+      }
+
+      function todayIso() {
+        var t = new Date();
+        return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+      }
+
+      function createSeedState() {
+        var monday = getMondayIso(new Date());
+        var baseM = { mon: 'M', tue: 'M', wed: 'M', thu: 'M', fri: 'M', sat: 'M', sun: 'D' };
+        var baseT = { mon: 'T', tue: 'T', wed: 'T', thu: 'T', fri: 'T', sat: 'T', sun: 'D' };
+        return {
+          activeTab: 'panel',
+          weekStartDate: monday,
+          settings: {
+            businessName: 'Taquería El Muñeco',
+            managerName: 'Alexis Equihua',
+            theme: 'system',
+            brandIcon: { type: 'preset', value: 'flame' },
+            payM: 1,
+            payT: 1,
+            payMT: 2,
+            payD: 0
+          },
+          employees: [
+            { id: 'e1', name: 'Karen Marely', role: 'Mesera', rate: 350, active: true, defaultSchedule: Object.assign({}, baseM) },
+            { id: 'e2', name: 'Alexis Equihua', role: 'Taquero', rate: 450, active: true, defaultSchedule: Object.assign({}, baseM) },
+            { id: 'e3', name: 'Cristina Sarahi', role: 'Mesera', rate: 350, active: true, defaultSchedule: Object.assign({}, baseT) },
+            { id: 'e4', name: 'Deysi Eliana', role: 'Taquera', rate: 400, active: true, defaultSchedule: Object.assign({}, baseT) }
+          ],
+          weekOverrides: {},
+          presetTasks: [
+            { id: 'p1', text: 'Tortillas de maíz', qty: 20, unit: 'kg', enabled: true },
+            { id: 'p2', text: 'Cebolla blanca', qty: 5, unit: 'kg', enabled: true },
+            { id: 'p3', text: 'Cilantro', qty: 3, unit: 'manojo', enabled: true }
+          ],
+          supplierLists: [],
+          requests: [],
+          loans: [],
+          paidWeeks: {},
+          history: []
+        };
+      }
+
+      function normalizeState(raw) {
+        var seed = createSeedState();
+        if (!raw || typeof raw !== 'object') return seed;
+        var settings = Object.assign({}, seed.settings, raw.settings || {});
+        if (!settings.brandIcon || typeof settings.brandIcon !== 'object') {
+          settings.brandIcon = { type: 'preset', value: 'flame' };
+        }
+        var employees = Array.isArray(raw.employees) ? raw.employees.map(function (e) {
+          var ds = {};
+          var src = (e && e.defaultSchedule) || {};
+          DAY_KEYS.forEach(function (k) {
+            ds[k] = VALID_SHIFTS[src[k]] ? src[k] : '';
+          });
+          return {
+            id: String(e.id || uid('e')),
+            name: String(e.name || 'Empleado').trim(),
+            role: String(e.role || '').trim(),
+            rate: Number(e.rate) || 0,
+            active: e.active !== false,
+            defaultSchedule: ds
+          };
+        }) : seed.employees;
+        var weekOverrides = raw.weekOverrides && typeof raw.weekOverrides === 'object' ? raw.weekOverrides : {};
+        var presetTasks = Array.isArray(raw.presetTasks) ? raw.presetTasks.map(normalizePresetTask).filter(function (p) { return p.text; }) : seed.presetTasks;
+        var supplierLists = Array.isArray(raw.supplierLists) ? raw.supplierLists.map(function (s) {
+          return {
+            id: String(s.id || uid('sup')),
+            supplierName: String(s.supplierName || 'Proveedor').trim(),
+            items: Array.isArray(s.items) ? s.items.map(normalizeTask).filter(function (i) { return i.text; }) : [],
+            createdAt: String(s.createdAt || new Date().toISOString())
+          };
+        }) : [];
+        var requests = Array.isArray(raw.requests) ? raw.requests : [];
+        var loans = Array.isArray(raw.loans) ? raw.loans.map(function (l) {
+          var amount = Number(l.amount) || 0;
+          var paidAmount = Number(l.paidAmount);
+          if (!isFinite(paidAmount) || paidAmount < 0) paidAmount = l.status === 'paid' ? amount : 0;
+          if (paidAmount > amount) paidAmount = amount;
+          var payments = Array.isArray(l.payments) ? l.payments.map(function (p) {
+            return {
+              id: String(p.id || uid('pay')),
+              amount: Number(p.amount) || 0,
+              date: String(p.date || todayIso()),
+              note: String(p.note || '').trim()
+            };
+          }).filter(function (p) { return p.amount > 0; }) : [];
+          var isPaid = l.status === 'paid' || (amount > 0 && paidAmount >= amount);
+          return {
+            id: String(l.id || uid('loan')),
+            employeeId: String(l.employeeId || ''),
+            employeeName: String(l.employeeName || 'Empleado').trim(),
+            type: l.type === 'advance' ? 'advance' : 'loan',
+            amount: amount,
+            paidAmount: isPaid ? amount : paidAmount,
+            payments: payments,
+            date: String(l.date || todayIso()),
+            note: String(l.note || '').trim(),
+            status: isPaid ? 'paid' : 'pending'
+          };
+        }) : [];
+        var paidWeeks = raw.paidWeeks && typeof raw.paidWeeks === 'object' ? raw.paidWeeks : {};
+        var history = Array.isArray(raw.history) ? raw.history : [];
+        var activeTab = TABS.some(function (t) { return t.id === raw.activeTab; }) ? raw.activeTab : 'panel';
+        return {
+          activeTab: activeTab,
+          weekStartDate: raw.weekStartDate ? getMondayFromIso(raw.weekStartDate) : seed.weekStartDate,
+          settings: settings,
+          employees: employees,
+          weekOverrides: weekOverrides,
+          presetTasks: presetTasks,
+          supplierLists: supplierLists,
+          requests: requests,
+          loans: loans,
+          paidWeeks: paidWeeks,
+          history: history
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (var i = 0; i < LEGACY_KEYS.length; i++) {
+              raw = localStorage.getItem(LEGACY_KEYS[i]);
+              if (raw) break;
+            }
+          }
+          if (raw) return normalizeState(JSON.parse(raw));
+        } catch (e) {
+          if (memoryFallback) return normalizeState(memoryFallback);
+        }
+        return createSeedState();
+      }
+
+      function saveState() {
+        memoryFallback = state;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function applyTheme() {
+        var pref = (state && state.settings && state.settings.theme) || 'system';
+        var resolved = pref;
+        if (pref === 'system') {
+          resolved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', resolved);
+      }
+
+      function presetIconSvg(id) {
+        var attrs = 'width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
+        if (id === 'taco') return '<svg ' + attrs + '><path d="M4 16a8 8 0 0 1 16 0Z"/><path d="M8 16v-2"/><path d="M12 16v-3"/><path d="M16 16v-2"/></svg>';
+        if (id === 'chef') return '<svg ' + attrs + '><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 9.18 0A4 4 0 0 1 18 13.87V20H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>';
+        if (id === 'store') return '<svg ' + attrs + '><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>';
+        if (id === 'crown') return '<svg ' + attrs + '><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11Z"/></svg>';
+        if (id === 'bolt') return '<svg ' + attrs + '><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+        return '<svg ' + attrs + '><path d="M12 2c.5 3.5-2 5.5-2 8a4 4 0 1 0 8 0c0-3-2-5.5-4-8-1 2-2 3-2 0Z"/></svg>';
+      }
+
+      function navIconSvg(id) {
+        var attrs = 'width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+        if (id === 'grid') return '<svg ' + attrs + '><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+        if (id === 'calendar') return '<svg ' + attrs + '><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+        if (id === 'history') return '<svg ' + attrs + '><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
+        if (id === 'users') return '<svg ' + attrs + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+        if (id === 'clipboard') return '<svg ' + attrs + '><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
+        if (id === 'wallet') return '<svg ' + attrs + '><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>';
+        return '<svg ' + attrs + '><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
+      }
+
+      function renderBrandIcon() {
+        var btn = document.getElementById('brand-icon-btn');
+        var nameEl = document.getElementById('header-brand-name');
+        if (nameEl) nameEl.textContent = state.settings.businessName || 'Taquería El Muñeco';
+        if (!btn) return;
+        var bi = state.settings.brandIcon || { type: 'preset', value: 'flame' };
+        if (bi.type === 'image' && bi.value) {
+          btn.innerHTML = '<img src="' + esc(bi.value) + '" alt="Logo" />';
+        } else {
+          btn.innerHTML = presetIconSvg(bi.value || 'flame');
+        }
+        btn.onclick = function () { window.__app.openBrandIconModal(); };
+      }
+
+      function renderNav() {
+        var pendingReq = (state.requests || []).filter(function (r) { return r.status === 'pending'; }).length;
+        var dNav = document.getElementById('desktop-nav');
+        var mNav = document.getElementById('mobile-nav');
+        if (dNav) {
+          dNav.innerHTML = TABS.map(function (t) {
+            var active = state.activeTab === t.id ? 'active' : '';
+            var badge = (t.id === 'solicitudes' && pendingReq > 0) ? '<span class="pill warn" style="padding:1px 6px;font-size:10px;">' + pendingReq + '</span>' : '';
+            return '<button type="button" class="' + active + '" onclick="window.__app.setTab(\'' + t.id + '\')">' + navIconSvg(t.icon) + '<span>' + esc(t.label) + '</span>' + badge + '</button>';
+          }).join('');
+        }
+        if (mNav) {
+          mNav.innerHTML = TABS.map(function (t) {
+            var active = state.activeTab === t.id ? 'active' : '';
+            var badge = (t.id === 'solicitudes' && pendingReq > 0) ? '<span class="nav-badge">' + pendingReq + '</span>' : '';
+            return '<button type="button" class="' + active + '" onclick="window.__app.setTab(\'' + t.id + '\')">' + badge + navIconSvg(t.icon) + '<span>' + esc(t.label) + '</span></button>';
+          }).join('');
+        }
+      }
+
+      function showToast(msg) {
+        var existing = document.querySelector('.toast');
+        if (existing) existing.remove();
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        document.body.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.remove(); }, 2200);
+      }
+
+      function copyTextCompat(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function shareWhatsAppCompat(text) {
+        var url = 'https://wa.me/?text=' + encodeURIComponent(text);
+        var win = null;
+        try { win = window.open(url, '_blank', 'noopener'); } catch (e) {}
+        if (!win) {
+          copyTextCompat(text);
+          showToast('Mensaje copiado para pegar en WhatsApp');
+        }
+      }
+
+      function openModal(html) {
+        var backdrop = document.getElementById('modal-backdrop');
+        var content = document.getElementById('modal-content');
+        content.innerHTML = html;
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        var backdrop = document.getElementById('modal-backdrop');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+
+      function getEffectiveRow(emp, weekIso) {
+        var base = (emp && emp.defaultSchedule) || {};
+        var ov = (state.weekOverrides && state.weekOverrides[weekIso] && state.weekOverrides[weekIso][emp.id]) || {};
+        var row = {};
+        DAY_KEYS.forEach(function (k) {
+          row[k] = Object.prototype.hasOwnProperty.call(ov, k) ? ov[k] : (base[k] || '');
+        });
+        return row;
+      }
+
+      function getLoanRemaining(loan) {
+        if (!loan || loan.status === 'paid') return 0;
+        var rem = (Number(loan.amount) || 0) - (Number(loan.paidAmount) || 0);
+        return rem > 0 ? rem : 0;
+      }
+
+      function getEmployeePendingLoanTotal(empId) {
+        return (state.loans || []).reduce(function (acc, l) {
+          return (l.employeeId === empId && l.status !== 'paid') ? acc + getLoanRemaining(l) : acc;
+        }, 0);
+      }
+
+      function getEmployeePendingAdvanceTotal(empId) {
+        return (state.loans || []).reduce(function (acc, l) {
+          return (l.employeeId === empId && l.status !== 'paid' && l.type === 'advance') ? acc + getLoanRemaining(l) : acc;
+        }, 0);
+      }
+
+      function isEmployeePaidForWeek(empId, weekIso) {
+        return Boolean(state.paidWeeks && state.paidWeeks[weekIso] && state.paidWeeks[weekIso][empId]);
+      }
+
+      function calcSummary() {
+        var active = (state.employees || []).filter(function (e) { return e.active !== false; });
+        var totalShifts = 0;
+        var totalPayroll = 0;
+        var totalPendingPayroll = 0;
+        var totalPaidPayroll = 0;
+        var totalPendingLoans = 0;
+        var totalPendingAdvances = 0;
+        active.forEach(function (emp) {
+          var row = getEffectiveRow(emp, state.weekStartDate);
+          var count = 0;
+          DAY_KEYS.forEach(function (k) {
+            var v = row[k] || '';
+            if (v === 'M') count += Number(state.settings.payM || 1);
+            else if (v === 'T') count += Number(state.settings.payT || 1);
+            else if (v === 'MT') count += Number(state.settings.payMT || 2);
+            else if (v === 'D') count += Number(state.settings.payD || 0);
+          });
+          var gross = count * (Number(emp.rate) || 0);
+          var empLoans = getEmployeePendingLoanTotal(emp.id);
+          var empAdvances = getEmployeePendingAdvanceTotal(emp.id);
+          var net = Math.max(0, gross - empLoans);
+          totalShifts += count;
+          totalPayroll += gross;
+          totalPendingLoans += empLoans;
+          totalPendingAdvances += empAdvances;
+          if (isEmployeePaidForWeek(emp.id, state.weekStartDate)) {
+            totalPaidPayroll += net;
+          } else {
+            totalPendingPayroll += net;
+          }
+        });
+        return {
+          activeCount: active.length,
+          totalShifts: totalShifts,
+          totalPayroll: totalPayroll,
+          totalPendingPayroll: totalPendingPayroll,
+          totalPaidPayroll: totalPaidPayroll,
+          totalPendingLoans: totalPendingLoans,
+          totalPendingAdvances: totalPendingAdvances
+        };
+      }
+
+      function viewPanel() {
+        var sum = calcSummary();
+        var pendingReq = (state.requests || []).filter(function (r) { return r.status === 'pending'; }).length;
+        var today = todayIso();
+        var tomorrow = addDaysIso(today, 1);
+
+        function buildDayShiftCard(iso, label) {
+          var monday = getMondayFromIso(iso);
+          var dayKey = getDayKeyFromIso(iso);
+          var active = (state.employees || []).filter(function (e) { return e.active !== false; });
+          var groups = { M: [], T: [], MT: [], D: [] };
+          active.forEach(function (emp) {
+            var row = getEffectiveRow(emp, monday);
+            var sh = row[dayKey] || '';
+            if (sh === 'M' || sh === 'T' || sh === 'MT' || sh === 'D') groups[sh].push(emp.name);
+          });
+          var rowsHtml = [
+            { k: 'M', name: 'Mañana' },
+            { k: 'T', name: 'Tarde' },
+            { k: 'MT', name: 'Doble' },
+            { k: 'D', name: 'Descanso' }
+          ].map(function (g) {
+            if (!groups[g.k].length) return '';
+            return '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px;">' +
+              '<span class="shift-chip shift-' + g.k + '" style="min-width:30px;height:22px;font-size:10px;cursor:default;">' + g.k + '</span>' +
+              '<span style="flex:1;font-size:12px;">' + esc(groups[g.k].join(', ')) + '</span>' +
+            '</div>';
+          }).join('');
+          return '<div class="card stack" style="gap:8px;padding:12px;">' +
+            '<div class="between"><strong>' + esc(label) + '</strong><span class="page-sub">' + esc(DAY_FULL[dayKey] + ' ' + formatShortDate(iso)) + '</span></div>' +
+            (rowsHtml || '<div class="page-sub">Sin turnos asignados.</div>') +
+          '</div>';
+        }
+
+        var draftRows = supplierDraft.items.map(function (it, idx) {
+          var badge = formatQtyBadge(it.qty, it.unit);
+          return '<div class="list-item">' +
+            '<div class="row" style="min-width:0;flex:1;"><span style="font-weight:700;">• ' + esc(it.text) + '</span>' + (badge ? '<span class="qty-pill">' + esc(badge) + '</span>' : '') + '</div>' +
+            '<button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.removeSupplierDraftItem(' + idx + ')">×</button>' +
+          '</div>';
+        }).join('');
+
+        var savedLists = (state.supplierLists || []).map(function (sl) {
+          return '<div class="list-item">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:700;">' + esc(sl.supplierName) + '</div><div class="page-sub">' + sl.items.length + ' artículos</div></div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-sm btn-ok-soft" onclick="window.__app.sendSupplierListWA(\'' + esc(sl.id) + '\')">WA</button>' +
+              '<button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.deleteSupplierList(\'' + esc(sl.id) + '\')">×</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        return '<div class="stack">' +
+          '<div class="page-head">' +
+            '<div><h1 class="page-title">Panel general</h1><p class="page-sub">Semana del ' + esc(formatShortDate(state.weekStartDate)) + ' al ' + esc(formatShortDate(addDaysIso(state.weekStartDate, 6))) + '</p></div>' +
+            '<button type="button" class="btn btn-primary" onclick="window.__app.setTab(\'turnos\')">Ir a Turnos</button>' +
+          '</div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-card"><div class="kpi-label">Equipo activo</div><div class="kpi-val">' + sum.activeCount + '</div><div class="kpi-sub">Integrantes</div></div>' +
+            '<div class="kpi-card accent"><div class="kpi-label">Nómina por pagar</div><div class="kpi-val">' + formatMoney(sum.totalPendingPayroll) + '</div><div class="kpi-sub">' + sum.totalShifts + ' turnos · Bruto ' + formatMoney(sum.totalPayroll) + (sum.totalPendingLoans > 0 ? ' · Adel./Prést.: -' + formatMoney(sum.totalPendingLoans) : '') + (sum.totalPaidPayroll > 0 ? ' · Pagado: ' + formatMoney(sum.totalPaidPayroll) : '') + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Solicitudes</div><div class="kpi-val">' + pendingReq + '</div><div class="kpi-sub">Pendientes</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Listas prov.</div><div class="kpi-val">' + (state.supplierLists ? state.supplierLists.length : 0) + '</div><div class="kpi-sub">Guardadas</div></div>' +
+          '</div>' +
+          '<div class="grid-2">' +
+            buildDayShiftCard(today, 'Turnos de hoy') +
+            buildDayShiftCard(tomorrow, 'Turnos de mañana') +
+          '</div>' +
+          '<div class="card stack">' +
+            '<div class="between"><strong>Lista de pendientes para proveedor</strong>' +
+              '<div class="row">' +
+                '<button type="button" class="btn btn-sm" onclick="window.__app.loadPresetIntoSupplier()">Cargar predefinidas</button>' +
+                '<button type="button" class="btn btn-sm btn-ok-soft" onclick="window.__app.sendSupplierDraftWA()">WhatsApp</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Proveedor</label><input id="sup-name" class="input" placeholder="Ej. Tortillería Centro" value="' + esc(supplierDraft.name) + '" onchange="window.__app.setSupplierDraftName(this.value)" /></div>' +
+              '<div class="field"><label>Artículo</label><input id="sup-item-text" class="input" placeholder="Ej. Cilantro" /></div>' +
+              '<div class="grid-2" style="gap:6px;">' +
+                '<div class="field"><label>Cant.</label><input id="sup-item-qty" class="input" type="number" step="any" min="0" placeholder="2" /></div>' +
+                '<div class="field"><label>Unidad</label><input id="sup-item-unit" class="input" placeholder="kg" /></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="window.__app.addSupplierDraftItem()">+ Agregar artículo</button>' +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.saveSupplierList()">Guardar lista</button>' +
+            '</div>' +
+            '<div class="stack" style="gap:6px;">' + (draftRows || '<div class="page-sub">Agrega artículos para armar la lista del proveedor.</div>') + '</div>' +
+            (savedLists ? '<div class="stack" style="gap:6px;margin-top:6px;"><div class="kpi-label">Listas guardadas</div>' + savedLists + '</div>' : '') +
+          '</div>' +
+        '</div>';
+      }
+
+      function viewTurnos() {
+        var active = (state.employees || []).filter(function (e) { return e.active !== false; });
+        var headers = DAY_KEYS.map(function (k, i) {
+          return '<th>' + DAY_SHORT[k] + '<br><span style="font-weight:600;opacity:0.8;">' + esc(formatShortDate(addDaysIso(state.weekStartDate, i))) + '</span></th>';
+        }).join('');
+
+        var body = active.map(function (emp) {
+          var row = getEffectiveRow(emp, state.weekStartDate);
+          var count = 0;
+          var cells = DAY_KEYS.map(function (k) {
+            var v = row[k] || '';
+            if (v === 'M') count += Number(state.settings.payM || 1);
+            else if (v === 'T') count += Number(state.settings.payT || 1);
+            else if (v === 'MT') count += Number(state.settings.payMT || 2);
+            else if (v === 'D') count += Number(state.settings.payD || 0);
+            var cls = v ? 'shift-' + v : '';
+            return '<td><button type="button" class="shift-chip ' + cls + '" onclick="window.__app.cycleCell(\'' + esc(emp.id) + '\',\'' + k + '\', this)">' + (v || '·') + '</button></td>';
+          }).join('');
+          var pendingLoan = getEmployeePendingLoanTotal(emp.id);
+          var pendingAdv = getEmployeePendingAdvanceTotal(emp.id);
+          var gross = count * (Number(emp.rate) || 0);
+          var net = Math.max(0, gross - pendingLoan);
+          var isPaid = isEmployeePaidForWeek(emp.id, state.weekStartDate);
+          var loanNote = '';
+          if (pendingLoan > 0) {
+            var otherLoans = pendingLoan - pendingAdv;
+            if (pendingAdv > 0 && otherLoans > 0) {
+              loanNote = '<div style="font-size:9px;color:var(--warn);font-weight:700;">Adel.: -' + formatMoney(pendingAdv) + ' · Prést.: -' + formatMoney(otherLoans) + '</div>';
+            } else if (pendingAdv > 0) {
+              loanNote = '<div style="font-size:9px;color:var(--warn);font-weight:700;">Adel.: -' + formatMoney(pendingAdv) + '</div>';
+            } else {
+              loanNote = '<div style="font-size:9px;color:var(--warn);font-weight:700;">Prést.: -' + formatMoney(pendingLoan) + '</div>';
+            }
+          }
+          return '<tr style="' + (isPaid ? 'opacity:0.72;' : '') + '">' +
+            '<td class="col-emp"><div class="emp-name">' + esc(emp.name) + '</div><div class="emp-role">' + esc(emp.role || '') + '</div></td>' +
+            cells +
+            '<td class="col-num"><strong>' + count + '</strong></td>' +
+            '<td class="col-pay">' +
+              '<div style="' + (isPaid ? 'text-decoration:line-through;color:var(--ink-muted);' : 'font-weight:700;') + '">' + formatMoney(net) + '</div>' +
+              (pendingLoan > 0 ? '<div style="font-size:9px;color:var(--ink-muted);">Bruto: ' + formatMoney(gross) + '</div>' : '') +
+              loanNote +
+              (isPaid ? '<div style="font-size:9px;color:var(--ok);font-weight:800;">Pagado</div>' : '') +
+            '</td>' +
+            '<td><button type="button" class="btn btn-sm ' + (isPaid ? 'btn-ok-soft' : '') + '" title="Marcar como pagado" onclick="window.__app.toggleEmployeePaid(\'' + esc(emp.id) + '\')">' + (isPaid ? '✓' : 'Pagar') + '</button></td>' +
+            '<td><button type="button" class="btn btn-sm btn-ok-soft" onclick="window.__app.shareEmployeeWhatsApp(\'' + esc(emp.id) + '\')">WA</button></td>' +
+          '</tr>';
+        }).join('');
+
+        return '<div class="stack">' +
+          '<div class="page-head">' +
+            '<div><h1 class="page-title">Turnos</h1><p class="page-sub">Basado en el horario predefinido de cada empleado</p></div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-sm" title="Semana anterior" onclick="window.__app.shiftWeek(-7)">◀</button>' +
+              '<input type="date" class="input" style="width:auto;" value="' + esc(state.weekStartDate) + '" onchange="window.__app.setWeekDate(this.value)" />' +
+              '<button type="button" class="btn btn-sm" title="Semana siguiente" onclick="window.__app.shiftWeek(7)">▶</button>' +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.setWeekDate(window.__app.todayIso())">Hoy</button>' +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.resetWeekToBase()">Restablecer base</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="window.__app.saveHistorySnapshot()">Guardar semana</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="table-wrap" id="schedule-wrap">' +
+            '<table class="schedule-table">' +
+              '<thead><tr><th class="col-emp">Empleado</th>' + headers + '<th class="col-num">Tot.</th><th class="col-pay">Nómina</th><th>Pago</th><th>WA</th></tr></thead>' +
+              '<tbody>' + (body || '<tr><td colspan="12" style="padding:18px;color:var(--ink-muted);">Agrega empleados activos en Equipo.</td></tr>') + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function viewHistorial() {
+        var rows = (state.history || []).map(function (h) {
+          return '<div class="list-item">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:700;">Semana del ' + esc(formatShortDate(h.weekStartDate)) + '</div><div class="page-sub">' + esc(h.totalShifts) + ' turnos · ' + formatMoney(h.totalPayroll) + '</div></div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-sm btn-primary" onclick="window.__app.editHistoryWeek(\'' + esc(h.weekStartDate) + '\')">Editar</button>' +
+              '<button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.deleteHistory(\'' + esc(h.id) + '\')">×</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="stack">' +
+          '<div class="page-head"><div><h1 class="page-title">Historial</h1><p class="page-sub">Semanas guardadas para consulta o edición</p></div></div>' +
+          '<div class="card stack">' + (rows || '<div class="page-sub">Aún no hay semanas guardadas.</div>') + '</div>' +
+        '</div>';
+      }
+
+      function viewEquipo() {
+        var rows = (state.employees || []).map(function (emp) {
+          var active = emp.active !== false;
+          var base = DAY_KEYS.map(function (k) { return DAY_SHORT[k] + ':' + ((emp.defaultSchedule && emp.defaultSchedule[k]) || '·'); }).join(' · ');
+          return '<div class="list-item">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-weight:700;">' + esc(emp.name) + ' <span class="pill ' + (active ? 'ok' : '') + '">' + (active ? 'Activo' : 'Inactivo') + '</span></div>' +
+              '<div class="page-sub">' + esc(emp.role || 'Sin puesto') + ' · ' + formatMoney(emp.rate) + '/turno</div>' +
+              '<div class="page-sub" style="font-size:10.5px;">' + esc(base) + '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.openEmployeeModal(\'' + esc(emp.id) + '\')">Editar</button>' +
+              '<button type="button" class="btn btn-sm ' + (active ? 'btn-danger-soft' : 'btn-ok-soft') + '" onclick="window.__app.toggleEmployeeActive(\'' + esc(emp.id) + '\')">' + (active ? 'Desactivar' : 'Activar') + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="stack">' +
+          '<div class="page-head"><div><h1 class="page-title">Equipo</h1><p class="page-sub">Tarifas y horario base de 7 días</p></div><button type="button" class="btn btn-primary" onclick="window.__app.openEmployeeModal()">+ Agregar empleado</button></div>' +
+          '<div class="card stack">' + (rows || '<div class="page-sub">No hay empleados registrados.</div>') + '</div>' +
+        '</div>';
+      }
+
+      function viewSolicitudes() {
+        var active = (state.employees || []).filter(function (e) { return e.active !== false; });
+        var options = active.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('');
+        var rows = (state.requests || []).map(function (r) {
+          var badge = r.status === 'accepted' ? 'ok' : (r.status === 'rejected' ? 'danger' : 'warn');
+          var lbl = r.status === 'accepted' ? 'Aceptada' : (r.status === 'rejected' ? 'Rechazada' : 'Pendiente');
+          var desc = (r.type === 'rest' ? 'Descanso (D)' : 'Cambio a ' + (r.targetShift || 'M')) + ' · ' + esc(formatShortDate(r.date));
+          var coverInfo = r.status === 'accepted' ? (r.coverEmployeeName ? ' · Cubre: ' + esc(r.coverEmployeeName) : ' · Sin cobertura (vacío)') : '';
+          return '<div class="list-item">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:700;">' + esc(r.employeeName) + ' <span class="pill ' + badge + '">' + lbl + '</span></div><div class="page-sub">' + desc + coverInfo + (r.note ? ' — ' + esc(r.note) : '') + '</div></div>' +
+            '<div class="row">' +
+              (r.status === 'pending' ? '<button type="button" class="btn btn-sm btn-ok-soft" onclick="window.__app.openAcceptRequestModal(\'' + esc(r.id) + '\')">Aceptar</button><button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.resolveRequest(\'' + esc(r.id) + '\',\'rejected\')">Rechazar</button>' : '') +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.deleteRequest(\'' + esc(r.id) + '\')">×</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="stack">' +
+          '<div class="page-head"><div><h1 class="page-title">Solicitudes</h1><p class="page-sub">Cambios de turno o descansos que aplican directo en Turnos</p></div></div>' +
+          '<div class="card stack">' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Empleado activo</label><select id="req-emp" class="select">' + (options || '<option value="">Sin empleados</option>') + '</select></div>' +
+              '<div class="field"><label>Tipo</label><select id="req-type" class="select"><option value="rest">Descanso (D)</option><option value="shift">Cambio de turno</option></select></div>' +
+              '<div class="field"><label>Fecha</label><input id="req-date" class="input" type="date" value="' + esc(todayIso()) + '" /></div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Turno (si es cambio)</label><select id="req-shift" class="select"><option value="M">Mañana (M)</option><option value="T">Tarde (T)</option><option value="MT">Doble (MT)</option><option value="D">Descanso (D)</option></select></div>' +
+              '<div class="field"><label>Nota</label><input id="req-note" class="input" placeholder="Opcional" /></div>' +
+            '</div>' +
+            '<div><button type="button" class="btn btn-primary btn-sm" onclick="window.__app.addRequest()">+ Registrar solicitud</button></div>' +
+          '</div>' +
+          '<div class="card stack">' + (rows || '<div class="page-sub">No hay solicitudes registradas.</div>') + '</div>' +
+        '</div>';
+      }
+
+      function viewPrestamos() {
+        var list = state.loans || [];
+        var pendingTotal = list.reduce(function (acc, l) { return l.status === 'pending' ? acc + getLoanRemaining(l) : acc; }, 0);
+        var paidTotal = list.reduce(function (acc, l) { return acc + (Number(l.paidAmount) || (l.status === 'paid' ? Number(l.amount) || 0 : 0)); }, 0);
+        var pendingCount = list.filter(function (l) { return l.status === 'pending'; }).length;
+
+        var rows = list.map(function (l) {
+          var isPaid = l.status === 'paid';
+          var amount = Number(l.amount) || 0;
+          var paid = isPaid ? amount : (Number(l.paidAmount) || 0);
+          var remaining = getLoanRemaining(l);
+          var typeLabel = l.type === 'advance' ? 'Adelanto' : 'Préstamo';
+          var abonoInfo = (paid > 0 && !isPaid) ? ' · Abonado: ' + formatMoney(paid) + ' · Resta: ' + formatMoney(remaining) : '';
+          return '<div class="list-item">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-weight:700;">' + esc(l.employeeName) + ' <span class="pill ' + (isPaid ? 'ok' : 'warn') + '">' + (isPaid ? 'Liquidado' : 'Pendiente') + '</span></div>' +
+              '<div class="page-sub">' + esc(typeLabel) + ' · ' + formatMoney(amount) + abonoInfo + ' · ' + esc(formatShortDate(l.date)) + (l.note ? ' — ' + esc(l.note) : '') + '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              (!isPaid ? '<button type="button" class="btn btn-sm btn-primary" onclick="window.__app.openLoanPaymentModal(\'' + esc(l.id) + '\')">Abonar</button>' : '') +
+              '<button type="button" class="btn btn-sm ' + (isPaid ? '' : 'btn-ok-soft') + '" onclick="window.__app.toggleLoanStatus(\'' + esc(l.id) + '\')">' + (isPaid ? 'Reabrir' : 'Liquidar') + '</button>' +
+              '<button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.deleteLoan(\'' + esc(l.id) + '\')">×</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        return '<div class="stack">' +
+          '<div class="page-head"><div><h1 class="page-title">Préstamos y adelantos</h1><p class="page-sub">Control de dinero adelantado o prestado al equipo</p></div><button type="button" class="btn btn-primary" onclick="window.__app.openLoanModal()">+ Registrar</button></div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-card"><div class="kpi-label">Pendiente</div><div class="kpi-val">' + formatMoney(pendingTotal) + '</div><div class="kpi-sub">' + pendingCount + ' movimientos</div></div>' +
+            '<div class="kpi-card accent"><div class="kpi-label">Abonado / Liq.</div><div class="kpi-val">' + formatMoney(paidTotal) + '</div><div class="kpi-sub">Total recuperado</div></div>' +
+          '</div>' +
+          '<div class="card stack">' + (rows || '<div class="page-sub">Aún no hay préstamos ni adelantos registrados.</div>') + '</div>' +
+        '</div>';
+      }
+
+      function viewAjustes() {
+        var presetRows = (state.presetTasks || []).map(function (p) {
+          var badge = formatQtyBadge(p.qty, p.unit);
+          return '<div class="list-item">' +
+            '<div class="row" style="min-width:0;flex:1;"><span style="font-weight:700;">' + esc(p.text) + '</span>' + (badge ? '<span class="qty-pill">' + esc(badge) + '</span>' : '') + '</div>' +
+            '<button type="button" class="btn btn-sm btn-danger-soft" onclick="window.__app.deletePresetTask(\'' + esc(p.id) + '\')">×</button>' +
+          '</div>';
+        }).join('');
+
+        return '<div class="stack">' +
+          '<div class="page-head"><div><h1 class="page-title">Ajustes</h1><p class="page-sub">Apariencia, respaldo y configuración</p></div></div>' +
+          '<div class="card stack">' +
+            '<strong>Apariencia y marca</strong>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Nombre del negocio</label><input id="set-biz" class="input" value="' + esc(state.settings.businessName) + '" /></div>' +
+              '<div class="field"><label>Tema</label><select id="set-theme" class="select" onchange="window.__app.setTheme(this.value)"><option value="system"' + (state.settings.theme === 'system' ? ' selected' : '') + '>Sistema</option><option value="light"' + (state.settings.theme === 'light' ? ' selected' : '') + '>Claro</option><option value="dark"' + (state.settings.theme === 'dark' ? ' selected' : '') + '>Oscuro</option></select></div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="window.__app.saveSettings()">Guardar cambios</button>' +
+              '<button type="button" class="btn btn-sm" onclick="window.__app.openBrandIconModal()">Cambiar ícono</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card stack">' +
+            '<strong>Artículos predefinidos</strong>' +
+            '<div class="grid-3">' +
+              '<div class="field"><label>Artículo</label><input id="pt-text" class="input" placeholder="Ej. Limón" /></div>' +
+              '<div class="field"><label>Cantidad</label><input id="pt-qty" class="input" type="number" step="any" min="0" placeholder="5" /></div>' +
+              '<div class="field"><label>Unidad</label><input id="pt-unit" class="input" placeholder="kg" /></div>' +
+            '</div>' +
+            '<div><button type="button" class="btn btn-sm btn-primary" onclick="window.__app.addPresetTask()">+ Agregar predefinida</button></div>' +
+            '<div class="stack" style="gap:6px;">' + (presetRows || '<div class="page-sub">Sin artículos predefinidos.</div>') + '</div>' +
+          '</div>' +
+          '<div class="card stack">' +
+            '<strong>Copia de seguridad (JSON)</strong>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-sm btn-ok-soft" onclick="window.__app.exportBackup()">Exportar JSON</button>' +
+              '<label class="btn btn-sm" style="cursor:pointer;">Importar JSON<input type="file" accept=".json,application/json" style="display:none;" onchange="window.__app.importBackup(this)" /></label>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function render() {
+        var root = document.getElementById('app-root');
+        if (!root) return;
+        try {
+          applyTheme();
+          renderBrandIcon();
+          renderNav();
+          var prevWrap = document.getElementById('schedule-wrap');
+          if (prevWrap) lastScheduleScrollLeft = prevWrap.scrollLeft;
+
+          var html = '';
+          if (state.activeTab === 'panel') html = viewPanel();
+          else if (state.activeTab === 'turnos') html = viewTurnos();
+          else if (state.activeTab === 'historial') html = viewHistorial();
+          else if (state.activeTab === 'equipo') html = viewEquipo();
+          else if (state.activeTab === 'solicitudes') html = viewSolicitudes();
+          else if (state.activeTab === 'prestamos') html = viewPrestamos();
+          else if (state.activeTab === 'ajustes') html = viewAjustes();
+          else html = viewPanel();
+
+          root.innerHTML = html;
+          var newWrap = document.getElementById('schedule-wrap');
+          if (newWrap && lastScheduleScrollLeft > 0) newWrap.scrollLeft = lastScheduleScrollLeft;
+        } catch (err) {
+          root.innerHTML = '<div class="error-box"><strong>Error al renderizar:</strong> ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+        }
+      }
+
+      window.__app = {
+        setTab: function (tabId) {
+          state.activeTab = tabId;
+          saveState();
+          render();
+        },
+        setTheme: function (theme) {
+          state.settings.theme = theme;
+          saveState();
+          applyTheme();
+        },
+        saveSettings: function () {
+          var biz = (document.getElementById('set-biz').value || '').trim();
+          if (biz) state.settings.businessName = biz;
+          saveState();
+          renderBrandIcon();
+          showToast('Ajustes guardados');
+        },
+        closeModal: closeModal,
+        openBrandIconModal: function () {
+          var bi = state.settings.brandIcon || { type: 'preset', value: 'flame' };
+          draftBrandIcon = { type: bi.type, value: bi.value };
+          var grid = ICON_PRESETS.map(function (p) {
+            var active = draftBrandIcon.type === 'preset' && draftBrandIcon.value === p.id ? 'active' : '';
+            return '<button type="button" class="icon-preset-btn ' + active + '" data-preset="' + p.id + '" onclick="window.__app.selectBrandPreset(\'' + p.id + '\')">' + presetIconSvg(p.id) + '<span>' + esc(p.label) + '</span></button>';
+          }).join('');
+          openModal(
+            '<div class="stack">' +
+              '<div class="between"><strong>Cambiar ícono</strong><button type="button" class="btn btn-sm" onclick="window.__app.closeModal()">×</button></div>' +
+              '<div class="icon-preset-grid">' + grid + '</div>' +
+              '<div class="row"><label class="btn btn-sm" style="cursor:pointer;">Subir imagen<input type="file" accept="image/*" style="display:none;" onchange="window.__app.uploadBrandImage(this)" /></label></div>' +
+              '<div class="row" style="justify-content:flex-end;"><button type="button" class="btn" onclick="window.__app.closeModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.__app.saveBrandIcon()">Guardar ícono</button></div>' +
+            '</div>'
+          );
+        },
+        selectBrandPreset: function (id) {
+          draftBrandIcon = { type: 'preset', value: id };
+          var btns = document.querySelectorAll('.icon-preset-btn');
+          btns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-preset') === id); });
+        },
+        uploadBrandImage: function (input) {
+          var file = input && input.files && input.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            var img = new Image();
+            img.onload = function () {
+              var canvas = document.createElement('canvas');
+              canvas.width = 128;
+              canvas.height = 128;
+              var ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, 128, 128);
+              draftBrandIcon = { type: 'image', value: canvas.toDataURL('image/png') };
+              showToast('Imagen lista · presiona Guardar ícono');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        },
+        saveBrandIcon: function () {
+          if (draftBrandIcon) {
+            state.settings.brandIcon = draftBrandIcon;
+            saveState();
+            renderBrandIcon();
+          }
+          closeModal();
+          showToast('Ícono actualizado');
+        },
+        setWeekDate: function (val) {
+          if (!val) return;
+          state.weekStartDate = getMondayFromIso(val);
+          saveState();
+          render();
+        },
+        shiftWeek: function (days) {
+          state.weekStartDate = getMondayFromIso(addDaysIso(state.weekStartDate, days));
+          saveState();
+          render();
+        },
+        todayIso: todayIso,
+        resetWeekToBase: function () {
+          if (state.weekOverrides && state.weekOverrides[state.weekStartDate]) {
+            delete state.weekOverrides[state.weekStartDate];
+            saveState();
+          }
+          showToast('Semana restablecida a la base');
+          render();
+        },
+        cycleCell: function (empId, dayKey) {
+          var emp = (state.employees || []).find(function (e) { return e.id === empId; });
+          if (!emp) return;
+          var row = getEffectiveRow(emp, state.weekStartDate);
+          var cur = row[dayKey] || '';
+          var nextIdx = (SHIFT_CYCLE.indexOf(cur) + 1) % SHIFT_CYCLE.length;
+          var next = SHIFT_CYCLE[nextIdx];
+          if (!state.weekOverrides[state.weekStartDate]) state.weekOverrides[state.weekStartDate] = {};
+          if (!state.weekOverrides[state.weekStartDate][empId]) state.weekOverrides[state.weekStartDate][empId] = {};
+          state.weekOverrides[state.weekStartDate][empId][dayKey] = next;
+          saveState();
+          render();
+        },
+        toggleEmployeePaid: function (empId) {
+          if (!state.paidWeeks || typeof state.paidWeeks !== 'object') state.paidWeeks = {};
+          if (!state.paidWeeks[state.weekStartDate]) state.paidWeeks[state.weekStartDate] = {};
+          var nowPaid = !state.paidWeeks[state.weekStartDate][empId];
+          if (nowPaid) {
+            state.paidWeeks[state.weekStartDate][empId] = true;
+          } else {
+            delete state.paidWeeks[state.weekStartDate][empId];
+          }
+          saveState();
+          showToast(nowPaid ? 'Marcado como pagado y restado de nómina' : 'Marcado como pendiente de pago');
+          render();
+        },
+        shareEmployeeWhatsApp: function (empId) {
+          var emp = (state.employees || []).find(function (e) { return e.id === empId; });
+          if (!emp) return;
+          var row = getEffectiveRow(emp, state.weekStartDate);
+          var lines = ['*Turnos · ' + (state.settings.businessName || 'Taquería') + '*', 'Empleado: ' + emp.name, 'Semana del ' + formatShortDate(state.weekStartDate)];
+          var count = 0;
+          DAY_KEYS.forEach(function (k, i) {
+            var v = row[k] || 'Libre';
+            if (v === 'M') count += Number(state.settings.payM || 1);
+            else if (v === 'T') count += Number(state.settings.payT || 1);
+            else if (v === 'MT') count += Number(state.settings.payMT || 2);
+            else if (v === 'D') count += Number(state.settings.payD || 0);
+            lines.push('• ' + DAY_FULL[k] + ' (' + formatShortDate(addDaysIso(state.weekStartDate, i)) + '): ' + v);
+          });
+          lines.push('Nómina estimada: ' + formatMoney(count * (Number(emp.rate) || 0)));
+          var pendingLoan = getEmployeePendingLoanTotal(emp.id);
+          if (pendingLoan > 0) lines.push('Préstamo pendiente: ' + formatMoney(pendingLoan));
+          shareWhatsAppCompat(lines.join('\n'));
+        },
+        saveHistorySnapshot: function () {
+          var sum = calcSummary();
+          state.history.unshift({ id: uid('hist'), weekStartDate: state.weekStartDate, totalShifts: sum.totalShifts, totalPayroll: sum.totalPayroll, savedAt: new Date().toISOString() });
+          saveState();
+          showToast('Semana guardada en Historial');
+        },
+        editHistoryWeek: function (weekIso) {
+          if (!weekIso) return;
+          state.weekStartDate = getMondayFromIso(weekIso);
+          state.activeTab = 'turnos';
+          saveState();
+          showToast('Semana cargada para editar');
+          render();
+        },
+        deleteHistory: function (id) {
+          state.history = (state.history || []).filter(function (h) { return h.id !== id; });
+          saveState();
+          render();
+        },
+        openEmployeeModal: function (empId) {
+          var emp = empId ? (state.employees || []).find(function (e) { return e.id === empId; }) : null;
+          draftDefaultSchedule = emp ? Object.assign({}, emp.defaultSchedule) : { mon: 'M', tue: 'M', wed: 'M', thu: 'M', fri: 'M', sat: 'M', sun: 'D' };
+          var mini = DAY_KEYS.map(function (k) {
+            var v = draftDefaultSchedule[k] || '';
+            return '<div class="mini-cell"><span>' + DAY_SHORT[k] + '</span><button type="button" class="shift-chip ' + (v ? 'shift-' + v : '') + '" id="ds-' + k + '" onclick="window.__app.cycleDraftDefault(\'' + k + '\')">' + (v || '·') + '</button></div>';
+          }).join('');
+          openModal(
+            '<div class="stack">' +
+              '<div class="between"><strong>' + (emp ? 'Editar empleado' : 'Nuevo empleado') + '</strong><button type="button" class="btn btn-sm" onclick="window.__app.closeModal()">×</button></div>' +
+              '<div class="field"><label>Nombre</label><input id="emp-name" class="input" value="' + esc(emp ? emp.name : '') + '" /></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Puesto</label><input id="emp-role" class="input" value="' + esc(emp ? emp.role : '') + '" /></div>' +
+                '<div class="field"><label>Tarifa por turno ($)</label><input id="emp-rate" class="input" type="number" step="any" value="' + esc(emp ? emp.rate : 350) + '" /></div>' +
+              '</div>' +
+              '<div class="field"><label>Horario base (7 días)</label><div class="mini-grid">' + mini + '</div></div>' +
+              '<div class="row" style="justify-content:flex-end;"><button type="button" class="btn" onclick="window.__app.closeModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.__app.saveEmployee(\'' + esc(emp ? emp.id : '') + '\')">Guardar</button></div>' +
+            '</div>'
+          );
+        },
+        cycleDraftDefault: function (dayKey) {
+          var cur = draftDefaultSchedule[dayKey] || '';
+          var next = SHIFT_CYCLE[(SHIFT_CYCLE.indexOf(cur) + 1) % SHIFT_CYCLE.length];
+          draftDefaultSchedule[dayKey] = next;
+          var btn = document.getElementById('ds-' + dayKey);
+          if (btn) {
+            btn.className = 'shift-chip ' + (next ? 'shift-' + next : '');
+            btn.textContent = next || '·';
+          }
+        },
+        saveEmployee: function (empId) {
+          var name = (document.getElementById('emp-name').value || '').trim();
+          if (!name) { showToast('Escribe el nombre'); return; }
+          var role = (document.getElementById('emp-role').value || '').trim();
+          var rate = Number(document.getElementById('emp-rate').value) || 0;
+          if (empId) {
+            var emp = state.employees.find(function (e) { return e.id === empId; });
+            if (emp) { emp.name = name; emp.role = role; emp.rate = rate; emp.defaultSchedule = Object.assign({}, draftDefaultSchedule); }
+          } else {
+            state.employees.push({ id: uid('e'), name: name, role: role, rate: rate, active: true, defaultSchedule: Object.assign({}, draftDefaultSchedule) });
+          }
+          saveState();
+          closeModal();
+          showToast('Empleado guardado');
+          render();
+        },
+        toggleEmployeeActive: function (empId) {
+          var emp = state.employees.find(function (e) { return e.id === empId; });
+          if (!emp) return;
+          emp.active = emp.active === false;
+          saveState();
+          render();
+        },
+        setSupplierDraftName: function (val) { supplierDraft.name = val; },
+        addSupplierDraftItem: function () {
+          var text = (document.getElementById('sup-item-text').value || '').trim();
+          if (!text) return;
+          var qty = normalizeQty(document.getElementById('sup-item-qty').value);
+          var unit = (document.getElementById('sup-item-unit').value || '').trim();
+          supplierDraft.name = (document.getElementById('sup-name').value || '').trim();
+          supplierDraft.items.push({ id: uid('si'), text: text, qty: qty, unit: unit, done: false });
+          render();
+        },
+        removeSupplierDraftItem: function (idx) {
+          supplierDraft.items.splice(idx, 1);
+          render();
+        },
+        loadPresetIntoSupplier: function () {
+          (state.presetTasks || []).forEach(function (p) {
+            if (p.enabled !== false) supplierDraft.items.push({ id: uid('si'), text: p.text, qty: p.qty, unit: p.unit, done: false });
+          });
+          render();
+        },
+        saveSupplierList: function () {
+          var name = (document.getElementById('sup-name').value || supplierDraft.name || '').trim() || 'Proveedor';
+          if (!supplierDraft.items.length) {
+            showToast('Agrega al menos un artículo');
+            return;
+          }
+          state.supplierLists.unshift({
+            id: uid('sup'),
+            supplierName: name,
+            items: supplierDraft.items.slice(),
+            createdAt: new Date().toISOString()
+          });
+          supplierDraft = { name: '', items: [] };
+          saveState();
+          showToast('Lista guardada');
+          render();
+        },
+        sendSupplierDraftWA: function () {
+          var name = (document.getElementById('sup-name').value || supplierDraft.name || '').trim() || 'Proveedor';
+          if (!supplierDraft.items.length) {
+            showToast('Agrega artículos primero');
+            return;
+          }
+          var lines = ['*Lista para ' + name + '*'];
+          supplierDraft.items.forEach(function (it) {
+            var badge = formatQtyBadge(it.qty, it.unit);
+            lines.push('• ' + it.text + (badge ? ' — ' + badge : ''));
+          });
+          shareWhatsAppCompat(lines.join('\n'));
+        },
+        sendSupplierListWA: function (id) {
+          var sl = (state.supplierLists || []).find(function (x) { return x.id === id; });
+          if (!sl) return;
+          var lines = ['*Lista para ' + sl.supplierName + '*'];
+          sl.items.forEach(function (it) {
+            var badge = formatQtyBadge(it.qty, it.unit);
+            lines.push('• ' + it.text + (badge ? ' — ' + badge : ''));
+          });
+          shareWhatsAppCompat(lines.join('\n'));
+        },
+        deleteSupplierList: function (id) {
+          state.supplierLists = (state.supplierLists || []).filter(function (x) { return x.id !== id; });
+          saveState();
+          render();
+        },
+        addRequest: function () {
+          var empId = document.getElementById('req-emp').value;
+          var emp = (state.employees || []).find(function (e) { return e.id === empId; });
+          if (!emp) { showToast('Selecciona un empleado'); return; }
+          var type = document.getElementById('req-type').value;
+          var date = document.getElementById('req-date').value || todayIso();
+          var targetShift = document.getElementById('req-shift').value || 'M';
+          var note = (document.getElementById('req-note').value || '').trim();
+          state.requests.unshift({
+            id: uid('req'),
+            employeeId: emp.id,
+            employeeName: emp.name,
+            type: type === 'shift' ? 'shift' : 'rest',
+            date: date,
+            targetShift: type === 'rest' ? 'D' : targetShift,
+            note: note,
+            status: 'pending'
+          });
+          saveState();
+          showToast('Solicitud registrada');
+          render();
+        },
+        resolveRequest: function (reqId, status, coverEmpId) {
+          var r = state.requests.find(function (x) { return x.id === reqId; });
+          if (!r) return;
+          r.status = status;
+          if (status === 'accepted') {
+            var monday = getMondayFromIso(r.date);
+            var dayKey = getDayKeyFromIso(r.date);
+            if (!state.weekOverrides[monday]) state.weekOverrides[monday] = {};
+            if (!state.weekOverrides[monday][r.employeeId]) state.weekOverrides[monday][r.employeeId] = {};
+
+            var origEmp = state.employees.find(function (e) { return e.id === r.employeeId; });
+            var origShift = origEmp ? (getEffectiveRow(origEmp, monday)[dayKey] || '') : '';
+            var newShift = r.type === 'rest' ? 'D' : (r.targetShift || 'M');
+            state.weekOverrides[monday][r.employeeId][dayKey] = newShift;
+
+            if (coverEmpId) {
+              var coverEmp = state.employees.find(function (e) { return e.id === coverEmpId; });
+              if (coverEmp) {
+                r.coverEmployeeId = coverEmp.id;
+                r.coverEmployeeName = coverEmp.name;
+                if (!state.weekOverrides[monday][coverEmp.id]) state.weekOverrides[monday][coverEmp.id] = {};
+                var shiftToCover = (origShift && origShift !== 'D') ? origShift : (r.targetShift && r.targetShift !== 'D' ? r.targetShift : 'M');
+                state.weekOverrides[monday][coverEmp.id][dayKey] = shiftToCover;
+              }
+            } else {
+              r.coverEmployeeId = '';
+              r.coverEmployeeName = '';
+            }
+
+            state.weekStartDate = monday;
+          }
+          saveState();
+          showToast(status === 'accepted' ? 'Solicitud aplicada en Turnos' : 'Solicitud rechazada');
+          render();
+        },
+        openAcceptRequestModal: function (reqId) {
+          var r = state.requests.find(function (x) { return x.id === reqId; });
+          if (!r) return;
+          var monday = getMondayFromIso(r.date);
+          var dayKey = getDayKeyFromIso(r.date);
+          var origEmp = state.employees.find(function (e) { return e.id === r.employeeId; });
+          var origShift = origEmp ? (getEffectiveRow(origEmp, monday)[dayKey] || '') : '';
+          var others = (state.employees || []).filter(function (e) { return e.active !== false && e.id !== r.employeeId; });
+          var opts = '<option value="">Dejar vacío (sin cobertura)</option>' + others.map(function (e) {
+            return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>';
+          }).join('');
+          openModal(
+            '<div class="stack">' +
+              '<div class="between"><strong>Aceptar solicitud</strong><button type="button" class="btn btn-sm" onclick="window.__app.closeModal()">×</button></div>' +
+              '<div class="page-sub"><strong>' + esc(r.employeeName) + '</strong> · ' + (r.type === 'rest' ? 'Descanso (D)' : 'Cambio a ' + esc(r.targetShift || 'M')) + ' el ' + esc(formatShortDate(r.date)) + '</div>' +
+              '<div class="field"><label>¿Quién cubrirá el turno? (original: ' + esc(origShift || 'Libre') + ')</label><select id="req-cover-emp" class="select">' + opts + '</select></div>' +
+              '<div class="row" style="justify-content:flex-end;"><button type="button" class="btn" onclick="window.__app.closeModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.__app.confirmAcceptRequest(\'' + esc(r.id) + '\')">Confirmar y aplicar</button></div>' +
+            '</div>'
+          );
+        },
+        confirmAcceptRequest: function (reqId) {
+          var sel = document.getElementById('req-cover-emp');
+          var coverEmpId = sel ? sel.value : '';
+          closeModal();
+          window.__app.resolveRequest(reqId, 'accepted', coverEmpId);
+        },
+        deleteRequest: function (reqId) {
+          state.requests = state.requests.filter(function (x) { return x.id !== reqId; });
+          saveState();
+          render();
+        },
+        openLoanModal: function () {
+          var active = (state.employees || []).filter(function (e) { return e.active !== false; });
+          var opts = active.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('');
+          openModal(
+            '<div class="stack">' +
+              '<div class="between"><strong>Registrar préstamo o adelanto</strong><button type="button" class="btn btn-sm" onclick="window.__app.closeModal()">×</button></div>' +
+              '<div class="field"><label>Empleado</label><select id="loan-emp" class="select">' + opts + '</select></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Tipo</label><select id="loan-type" class="select"><option value="loan">Préstamo</option><option value="advance">Adelanto</option></select></div>' +
+                '<div class="field"><label>Monto ($)</label><input id="loan-amount" class="input" type="number" step="any" min="1" placeholder="500" /></div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Fecha</label><input id="loan-date" class="input" type="date" value="' + esc(todayIso()) + '" /></div>' +
+                '<div class="field"><label>Nota</label><input id="loan-note" class="input" placeholder="Opcional" /></div>' +
+              '</div>' +
+              '<div class="row" style="justify-content:flex-end;"><button type="button" class="btn" onclick="window.__app.closeModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.__app.saveLoan()">Guardar</button></div>' +
+            '</div>'
+          );
+        },
+        saveLoan: function () {
+          var empId = document.getElementById('loan-emp').value;
+          var emp = state.employees.find(function (e) { return e.id === empId; });
+          var amount = Number(document.getElementById('loan-amount').value) || 0;
+          if (!emp || amount <= 0) { showToast('Completa empleado y monto'); return; }
+          var type = document.getElementById('loan-type').value;
+          var date = document.getElementById('loan-date').value || todayIso();
+          var note = (document.getElementById('loan-note').value || '').trim();
+          state.loans.unshift({ id: uid('loan'), employeeId: emp.id, employeeName: emp.name, type: type === 'loan' ? 'loan' : 'advance', amount: amount, paidAmount: 0, payments: [], date: date, note: note, status: 'pending' });
+          saveState();
+          closeModal();
+          showToast('Registro guardado');
+          render();
+        },
+        openLoanPaymentModal: function (loanId) {
+          var loan = (state.loans || []).find(function (l) { return l.id === loanId; });
+          if (!loan || loan.status === 'paid') return;
+          var remaining = getLoanRemaining(loan);
+          openModal(
+            '<div class="stack">' +
+              '<div class="between"><strong>Registrar abono</strong><button type="button" class="btn btn-sm" onclick="window.__app.closeModal()">×</button></div>' +
+              '<div class="page-sub"><strong>' + esc(loan.employeeName) + '</strong> · Resta: <strong>' + formatMoney(remaining) + '</strong></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Monto a abonar ($)</label><input id="pay-amount" class="input" type="number" step="any" min="1" max="' + esc(remaining) + '" value="' + esc(remaining) + '" /></div>' +
+                '<div class="field"><label>Fecha</label><input id="pay-date" class="input" type="date" value="' + esc(todayIso()) + '" /></div>' +
+              '</div>' +
+              '<div class="field"><label>Nota (opcional)</label><input id="pay-note" class="input" placeholder="Ej. Abono en efectivo" /></div>' +
+              '<div class="row" style="justify-content:flex-end;"><button type="button" class="btn" onclick="window.__app.closeModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.__app.saveLoanPayment(\'' + esc(loan.id) + '\')">Guardar abono</button></div>' +
+            '</div>'
+          );
+        },
+        saveLoanPayment: function (loanId) {
+          var loan = (state.loans || []).find(function (l) { return l.id === loanId; });
+          if (!loan) return;
+          var remaining = getLoanRemaining(loan);
+          var amount = Number(document.getElementById('pay-amount').value) || 0;
+          if (amount <= 0) { showToast('Ingresa un monto válido'); return; }
+          if (amount > remaining) amount = remaining;
+          var date = (document.getElementById('pay-date').value || '').trim() || todayIso();
+          var note = (document.getElementById('pay-note').value || '').trim();
+          if (!Array.isArray(loan.payments)) loan.payments = [];
+          loan.payments.push({ id: uid('pay'), amount: amount, date: date, note: note });
+          loan.paidAmount = (Number(loan.paidAmount) || 0) + amount;
+          if (loan.paidAmount >= (Number(loan.amount) || 0)) {
+            loan.paidAmount = Number(loan.amount) || 0;
+            loan.status = 'paid';
+          }
+          saveState();
+          closeModal();
+          showToast(loan.status === 'paid' ? 'Abono aplicado · préstamo liquidado' : 'Abono registrado');
+          render();
+        },
+        toggleLoanStatus: function (loanId) {
+          var loan = (state.loans || []).find(function (l) { return l.id === loanId; });
+          if (!loan) return;
+          if (loan.status === 'paid') {
+            loan.status = 'pending';
+            loan.paidAmount = Array.isArray(loan.payments) ? loan.payments.reduce(function (acc, p) { return acc + (Number(p.amount) || 0); }, 0) : 0;
+            if (loan.paidAmount >= (Number(loan.amount) || 0)) loan.paidAmount = 0;
+          } else {
+            loan.status = 'paid';
+            loan.paidAmount = Number(loan.amount) || 0;
+          }
+          saveState();
+          showToast(loan.status === 'paid' ? 'Marcado como liquidado' : 'Marcado como pendiente');
+          render();
+        },
+        deleteLoan: function (loanId) {
+          state.loans = (state.loans || []).filter(function (l) { return l.id !== loanId; });
+          saveState();
+          render();
+        },
+        addPresetTask: function () {
+          var text = (document.getElementById('pt-text').value || '').trim();
+          if (!text) return;
+          var qty = normalizeQty(document.getElementById('pt-qty').value);
+          var unit = (document.getElementById('pt-unit').value || '').trim();
+          state.presetTasks.push({ id: uid('p'), text: text, qty: qty, unit: unit, enabled: true });
+          saveState();
+          render();
+        },
+        deletePresetTask: function (id) {
+          state.presetTasks = (state.presetTasks || []).filter(function (p) { return p.id !== id; });
+          saveState();
+          render();
+        },
+        exportBackup: function () {
+          try {
+            var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'respaldo_taqueria_' + todayIso() + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo exportado');
+          } catch (e) {
+            showToast('No se pudo exportar');
+          }
+        },
+        importBackup: function (input) {
+          var file = input && input.files && input.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var parsed = JSON.parse(ev.target.result);
+              state = normalizeState(parsed);
+              saveState();
+              showToast('Respaldo importado');
+              render();
+            } catch (e) {
+              showToast('Archivo JSON inválido');
+            }
+          };
+          reader.readAsText(file);
+        }
+      };
+
+      state = loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
